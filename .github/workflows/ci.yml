@@ -29,11 +29,21 @@ jobs:
       - name: Run linting
         run: npm run lint
 
+      # The test runner needs Node 20 or later. Node 18 is still a supported
+      # runtime for the SDK, so there the built package is loaded instead.
       - name: Run tests
+        if: matrix.node-version != 18
         run: npm test
 
       - name: Build
         run: npm run build
+
+      - name: Load the built package
+        run: |
+          node -e "const m = require('./dist/index.js'); if (!Object.keys(m).length) process.exit(1)"
+          node -e "require('./dist/middleware/express.js')"
+          node --input-type=module -e "import * as m from './dist/index.mjs'; if (!Object.keys(m).length) process.exit(1)"
+          node --input-type=module -e "import './dist/middleware/express.mjs'"
 
   validate:
     name: Validate Files
